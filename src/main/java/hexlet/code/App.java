@@ -35,7 +35,7 @@ public class App {
                 if (ctx.path().startsWith("/api/")) {
                   ctx.status(404)
                       .contentType("application/json")
-                      .result("{\"error\":\"Not found\"}");
+                      .result("{\"code\":\"not_found\",\"message\":\"Not found\"}");
                   return;
                 }
 

@@ -1,6 +1,7 @@
 # Бекенд для бронирования авиабилетов (Java)
 
 [![hexlet-check](https://github.com/6right/middle-java-project-429/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/6right/middle-java-project-429/actions)
+[![CI](https://github.com/6right/middle-java-project-429/actions/workflows/ci.yml/badge.svg)](https://github.com/6right/middle-java-project-429/actions/workflows/ci.yml)
 
 Реализуйте бекенд сервиса бронирования авиабилетов: справочник городов, поиск рейсов,
 оформление, просмотр и отмену брони. Фреймворк выбираете сами, данные храните в PostgreSQL.
