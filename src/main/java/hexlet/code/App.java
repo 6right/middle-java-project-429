@@ -1,9 +1,14 @@
 package hexlet.code;
 
+import com.google.gson.Gson;
+import hexlet.code.db.CityRepository;
+import hexlet.code.db.Database;
+import hexlet.code.db.FlightSeeder;
 import io.javalin.Javalin;
 import io.javalin.http.HandlerType;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.router.EndpointNotFound;
+import java.sql.SQLException;
 
 public class App {
 
@@ -16,38 +21,58 @@ public class App {
   }
 
   static Javalin createApp() {
-    return Javalin.create(
-        config -> {
-          if (App.class.getResource("/static/index.html") != null) {
-            config.staticFiles.add("/static", Location.CLASSPATH);
-          }
+    var dataSource = Database.createDataSource();
 
-          config.routes.get(
-              "/api/health",
-              ctx -> {
-                ctx.contentType("application/json");
-                ctx.result("{\"status\":\"ok\"}");
-              });
+    try {
+      Database.migrate(dataSource);
+      FlightSeeder.seed(dataSource);
 
-          config.routes.exception(
-              EndpointNotFound.class,
-              (error, ctx) -> {
-                if (ctx.path().startsWith("/api/")) {
-                  ctx.status(404)
-                      .contentType("application/json")
-                      .result("{\"code\":\"not_found\",\"message\":\"Not found\"}");
-                  return;
-                }
+      var gson = new Gson();
 
-                if (ctx.method() == HandlerType.GET) {
-                  var page = App.class.getResourceAsStream("/static/index.html");
-                  if (page != null) {
-                    ctx.status(200).contentType("text/html; charset=utf-8").result(page);
+      return Javalin.create(
+          config -> {
+            config.events.serverStopped(dataSource::close);
+            config.events.serverStartFailed(dataSource::close);
+
+            if (App.class.getResource("/static/index.html") != null) {
+              config.staticFiles.add("/static", Location.CLASSPATH);
+            }
+
+            config.routes.get(
+                "/api/health",
+                ctx -> {
+                  ctx.contentType("application/json");
+                  ctx.result("{\"status\":\"ok\"}");
+                });
+
+            config.routes.get("/api/cities", ctx -> {
+              var cities = CityRepository.findAll(dataSource);
+              ctx.contentType("application/json").result(gson.toJson(cities));
+            });
+
+            config.routes.exception(
+                EndpointNotFound.class,
+                (error, ctx) -> {
+                  if (ctx.path().startsWith("/api/")) {
+                    ctx.status(404)
+                        .contentType("application/json")
+                        .result("{\"code\":\"not_found\",\"message\":\"Not found\"}");
                     return;
                   }
-                }
-                ctx.status(404);
-              });
-        });
+
+                  if (ctx.method() == HandlerType.GET) {
+                    var page = App.class.getResourceAsStream("/static/index.html");
+                    if (page != null) {
+                      ctx.status(200).contentType("text/html; charset=utf-8").result(page);
+                      return;
+                    }
+                  }
+                  ctx.status(404);
+                });
+          });
+    } catch (SQLException | RuntimeException e) {
+      dataSource.close();
+      throw new IllegalStateException("Could not initialize application", e);
+    }
   }
 }
