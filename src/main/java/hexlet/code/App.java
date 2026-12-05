@@ -1,14 +1,19 @@
 package hexlet.code;
 
 import com.google.gson.Gson;
-import hexlet.code.db.CityRepository;
+import hexlet.code.controller.CityController;
+import hexlet.code.controller.FlightController;
 import hexlet.code.db.Database;
 import hexlet.code.db.FlightSeeder;
+import hexlet.code.util.NamedRoutes;
 import io.javalin.Javalin;
 import io.javalin.http.HandlerType;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.router.EndpointNotFound;
+import io.javalin.validation.ValidationException;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.Map;
 
 public class App {
 
@@ -29,6 +34,9 @@ public class App {
 
       var gson = new Gson();
 
+      var flightController = new FlightController(dataSource, gson);
+      var cityController = new CityController(dataSource, gson);
+
       return Javalin.create(
           config -> {
             config.events.serverStopped(dataSource::close);
@@ -38,16 +46,26 @@ public class App {
               config.staticFiles.add("/static", Location.CLASSPATH);
             }
 
+            config.validation.register(LocalDate.class, LocalDate::parse);
+            config.routes.get(NamedRoutes.flightsPath(), flightController::search);
+            config.routes.get(NamedRoutes.flightPathById(), flightController::getById);
+
             config.routes.get(
-                "/api/health",
+                NamedRoutes.healthPath(),
                 ctx -> {
                   ctx.contentType("application/json");
                   ctx.result("{\"status\":\"ok\"}");
                 });
 
-            config.routes.get("/api/cities", ctx -> {
-              var cities = CityRepository.findAll(dataSource);
-              ctx.contentType("application/json").result(gson.toJson(cities));
+            config.routes.get(NamedRoutes.citiesPath(), cityController::list);
+
+            config.routes.exception(ValidationException.class, (error, ctx) -> {
+              var fields = String.join(", ", error.getErrors().keySet());
+              var body = Map.of(
+                  "code", "validation_error",
+                  "message", "Invalid or missing parameter: " + fields);
+
+              ctx.status(400).contentType("application/json").result(gson.toJson(body));
             });
 
             config.routes.exception(
