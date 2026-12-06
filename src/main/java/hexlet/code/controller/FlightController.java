@@ -2,6 +2,7 @@ package hexlet.code.controller;
 
 import com.google.gson.Gson;
 import hexlet.code.db.FlightRepository;
+import hexlet.code.dto.ErrorDto;
 import io.javalin.http.Context;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -34,7 +35,7 @@ public class FlightController {
     var flight = FlightRepository.findById(dataSource, id);
 
     if (flight.isEmpty()) {
-      var error = Map.of("code", "not_found", "message", "Flight not found");
+      var error = new ErrorDto("not_found", "Flight not found");
       ctx.status(404).contentType("application/json").result(gson.toJson(error));
       return;
     }

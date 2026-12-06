@@ -4,6 +4,8 @@ import hexlet.code.Airline;
 import hexlet.code.City;
 import hexlet.code.Flight;
 import hexlet.code.Money;
+import hexlet.code.dto.FlightDto;
+import hexlet.code.dto.MoneyDto;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -53,12 +55,12 @@ public class FlightRepository {
     statement.setInt(5, passengers);
   }
 
-  private static Flight readFlight(ResultSet row) throws SQLException {
+  private static FlightDto readFlight(ResultSet row) throws SQLException {
     var departure = row.getObject("departure_at", OffsetDateTime.class).toInstant();
     var arrival = row.getObject("arrival_at", OffsetDateTime.class).toInstant();
     var durationMinutes = Duration.between(departure, arrival).toMinutes();
 
-    var price = new Money(row.getInt("price_rub"), "RUB");
+    var price = new MoneyDto(row.getLong("price_rub"), "RUB");
     var airline = new Airline(row.getString("airline_code"), row.getString("airline_name"));
     var origin = new City(
         row.getString("origin_code"),
@@ -69,7 +71,7 @@ public class FlightRepository {
         row.getString("destination_name"),
         row.getString("destination_country"));
 
-    return new Flight(
+    return new FlightDto(
         row.getString("id"),
         row.getString("flight_number"),
         airline,
@@ -82,10 +84,10 @@ public class FlightRepository {
         row.getInt("seats_available"));
   }
 
-  public static List<Flight> search(
+  public static List<FlightDto> search(
       DataSource dataSource, String origin, String destination, LocalDate date, int passengers)
       throws SQLException {
-    var flights = new ArrayList<Flight>();
+    var flights = new ArrayList<FlightDto>();
 
     try (var connection = dataSource.getConnection();
         var statement = connection.prepareStatement(SEARCH_SQL)) {
@@ -101,7 +103,7 @@ public class FlightRepository {
     return flights;
   }
 
-  public static Optional<Flight> findById(DataSource dataSource, String id) throws SQLException {
+  public static Optional<FlightDto> findById(DataSource dataSource, String id) throws SQLException {
     var sql = SELECT_FLIGHTS + " WHERE f.id = ?";
 
     try (var connection = dataSource.getConnection();

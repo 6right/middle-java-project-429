@@ -21,4 +21,8 @@ public class NamedRoutes {
   public static String flightPathById() {
     return "/api/flights/{id}";
   }
+
+  public static String bookingsPath() {
+    return "/api/bookings";
+  }
 }

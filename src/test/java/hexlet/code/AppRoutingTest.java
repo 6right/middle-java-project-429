@@ -5,18 +5,24 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import com.google.gson.Gson;
+import hexlet.code.dto.ErrorDto;
+import hexlet.code.dto.HealthDto;
 import io.javalin.http.HttpStatus;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 class AppRoutingTest {
 
+  private static final Gson GSON = new Gson();
+
   @Test
   void healthReturnsOk() throws Exception {
     var response = get("/api/health");
-    var json = assertThatJson(response.body());
     assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.getCode());
-    json.node("status").isString().isEqualTo("ok");
+
+    var health = GSON.fromJson(response.body(), HealthDto.class);
+    assertThat(health.status()).isEqualTo("ok");
   }
 
   @Test
@@ -35,8 +41,10 @@ class AppRoutingTest {
   void unknownApiReturnsNotFound() throws Exception {
     var response = get("/api/unknown");
     assertThat(response.statusCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
-    var json = assertThatJson(response.body());
-    json.node("code").isString().isEqualTo("not_found");
-    json.node("message").isString().isNotBlank();
+
+    var error = GSON.fromJson(response.body(), ErrorDto.class);
+    assertThat(error.code()).isEqualTo("not_found");
+    assertThatJson(response.body()).node("message").isString();
+    assertThat(error.message()).isNotBlank();
   }
 }

@@ -1,10 +1,13 @@
 package hexlet.code;
 
 import com.google.gson.Gson;
+import hexlet.code.controller.BookingController;
 import hexlet.code.controller.CityController;
 import hexlet.code.controller.FlightController;
 import hexlet.code.db.Database;
 import hexlet.code.db.FlightSeeder;
+import hexlet.code.dto.ErrorDto;
+import hexlet.code.dto.HealthDto;
 import hexlet.code.util.NamedRoutes;
 import io.javalin.Javalin;
 import io.javalin.http.HandlerType;
@@ -36,6 +39,7 @@ public class App {
 
       var flightController = new FlightController(dataSource, gson);
       var cityController = new CityController(dataSource, gson);
+      var bookingController = new BookingController(dataSource, gson);
 
       return Javalin.create(
           config -> {
@@ -49,21 +53,18 @@ public class App {
             config.validation.register(LocalDate.class, LocalDate::parse);
             config.routes.get(NamedRoutes.flightsPath(), flightController::search);
             config.routes.get(NamedRoutes.flightPathById(), flightController::getById);
-
+            config.routes.get(NamedRoutes.citiesPath(), cityController::list);
+            config.routes.post(NamedRoutes.bookingsPath(), bookingController::create);
             config.routes.get(
                 NamedRoutes.healthPath(),
                 ctx -> {
                   ctx.contentType("application/json");
-                  ctx.result("{\"status\":\"ok\"}");
+                  ctx.result(gson.toJson(new HealthDto("ok")));
                 });
-
-            config.routes.get(NamedRoutes.citiesPath(), cityController::list);
 
             config.routes.exception(ValidationException.class, (error, ctx) -> {
               var fields = String.join(", ", error.getErrors().keySet());
-              var body = Map.of(
-                  "code", "validation_error",
-                  "message", "Invalid or missing parameter: " + fields);
+              var body = new ErrorDto("validation_error", "Invalid or missing parameter: " + fields);
 
               ctx.status(400).contentType("application/json").result(gson.toJson(body));
             });
@@ -74,7 +75,7 @@ public class App {
                   if (ctx.path().startsWith("/api/")) {
                     ctx.status(404)
                         .contentType("application/json")
-                        .result("{\"code\":\"not_found\",\"message\":\"Not found\"}");
+                        .result(gson.toJson(new ErrorDto("not_found", "Not found")));
                     return;
                   }
 
