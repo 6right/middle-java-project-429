@@ -54,7 +54,9 @@ public class App {
             config.routes.get(NamedRoutes.flightsPath(), flightController::search);
             config.routes.get(NamedRoutes.flightPathById(), flightController::getById);
             config.routes.get(NamedRoutes.citiesPath(), cityController::list);
+            config.routes.get(NamedRoutes.bookingPathByCode(), bookingController::show);
             config.routes.post(NamedRoutes.bookingsPath(), bookingController::create);
+            config.routes.post(NamedRoutes.cancelBookingPath(), bookingController::cancel);
             config.routes.get(
                 NamedRoutes.healthPath(),
                 ctx -> {

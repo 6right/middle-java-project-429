@@ -25,4 +25,12 @@ public class NamedRoutes {
   public static String bookingsPath() {
     return "/api/bookings";
   }
+
+  public static String bookingPathByCode() {
+    return bookingsPath() + "/{code}";
+  }
+
+  public static String cancelBookingPath() {
+    return bookingPathByCode() + "/cancel";
+  }
 }

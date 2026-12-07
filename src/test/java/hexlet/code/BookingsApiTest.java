@@ -6,20 +6,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import hexlet.code.db.Database;
 import hexlet.code.dto.BookingDto;
+import hexlet.code.dto.CancelBookingRequest;
 import hexlet.code.dto.ContactDto;
 import hexlet.code.dto.CreateBookingRequest;
 import hexlet.code.dto.ErrorDto;
 import hexlet.code.dto.FlightDto;
 import hexlet.code.dto.MoneyDto;
 import hexlet.code.dto.PassengerDto;
+import java.net.URLEncoder;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -122,6 +127,51 @@ public class BookingsApiTest {
     assertValidationError();
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"Petrova", "Petrov", "  pEtRoV  "})
+  void lookupReturnsBookingForAnyPassenger(String lastName) throws Exception {
+    var created = createBooking(bookingFor(2));
+
+    var response = lookup(created.code().toLowerCase(Locale.ROOT), lastName);
+
+    assertReturnedBooking(response, created, "confirmed");
+  }
+
+  @Test
+  void cancelReturnsBookingAndCanBeRepeated() throws Exception {
+    var created = createBooking(bookingFor(2));
+
+    var first = cancel(created.code().toLowerCase(Locale.ROOT), "  pEtRoV  ");
+    assertReturnedBooking(first, created, "cancelled");
+
+    var second = cancel(created.code(), "Petrova");
+    assertReturnedBooking(second, created, "cancelled");
+
+    assertReturnedBooking(lookup(created.code(), "Petrov"), created, "cancelled");
+  }
+
+  @Test
+  void lookupAndCancelReturnTheSameErrorForInvalidAccess() throws Exception {
+    var created = createBooking(bookingFor(2));
+    var unknownCode = unusedBookingCode();
+    var code = created.code();
+
+    var responses = List.of(
+        lookup(unknownCode, "Petrov"), lookup(code, "Sidorov"), lookup(code, null),
+        cancel(unknownCode, "Petrov"), cancel(code, "Sidorov"), cancel(code, null));
+
+    var expectedBody = responses.getFirst().body();
+    for (var response : responses) {
+      assertThat(response.statusCode()).isEqualTo(404);
+      var json = assertThatJson(response.body());
+      json.node("code").isString().isEqualTo("not_found");
+      json.node("message").isString().isNotBlank();
+      assertThatJson(response.body()).isEqualTo(expectedBody);
+    }
+
+    assertReturnedBooking(lookup(code, "Petrov"), created, "confirmed");
+  }
+
   private HttpResponse<String> postBooking() throws Exception {
     return TestHttpClient.post("/api/bookings", request.toString());
   }
@@ -160,5 +210,49 @@ public class BookingsApiTest {
     }
 
     return new CreateBookingRequest(flight.id(), contact, List.copyOf(passengers));
+  }
+
+  private HttpResponse<String> lookup(String code, String lastName) throws Exception {
+    var path = "/api/bookings/" + code;
+    if (lastName != null) {
+      path += "?lastName=" + URLEncoder.encode(lastName, StandardCharsets.UTF_8);
+    }
+    return TestHttpClient.get(path);
+  }
+
+  private HttpResponse<String> cancel(String code, String lastName) throws Exception {
+    var body = GSON.toJson(new CancelBookingRequest(lastName));
+    return TestHttpClient.post("/api/bookings/" + code + "/cancel", body);
+  }
+
+  private void assertReturnedBooking(HttpResponse<String> response, BookingDto created, String status) {
+    assertThat(response.statusCode()).as("Response: %s", response.body()).isEqualTo(200);
+    var actual = GSON.fromJson(response.body(), BookingDto.class);
+
+    assertThat(actual.code()).isEqualTo(created.code());
+    assertThat(actual.status()).isEqualTo(status);
+    assertThat(actual.flight()).isEqualTo(created.flight());
+    assertThat(actual.contact()).isEqualTo(created.contact());
+    assertThat(actual.passengers()).containsExactlyInAnyOrderElementsOf(created.passengers());
+    assertThat(actual.totalPrice()).isEqualTo(created.totalPrice());
+    assertThat(Instant.parse(actual.createdAt())).isEqualTo(Instant.parse(created.createdAt()));
+  }
+
+  private String unusedBookingCode() throws Exception {
+    var sql = "SELECT 1 FROM bookings WHERE code = ?";
+    try (var source = Database.createDataSource();
+        var connection = source.getConnection();
+        var statement = connection.prepareStatement(sql)) {
+      for (int n = 0; n < 1_000_000; n++) {
+        var code = String.format(Locale.ROOT, "%06d", n);
+        statement.setString(1, code);
+        try (var rows = statement.executeQuery()) {
+          if (!rows.next()) {
+            return code;
+          }
+        }
+      }
+    }
+    throw new IllegalStateException("No unused numeric booking code in the test database");
   }
 }

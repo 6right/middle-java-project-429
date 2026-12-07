@@ -6,6 +6,7 @@ import hexlet.code.Flight;
 import hexlet.code.Money;
 import hexlet.code.dto.FlightDto;
 import hexlet.code.dto.MoneyDto;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -104,12 +105,15 @@ public class FlightRepository {
   }
 
   public static Optional<FlightDto> findById(DataSource dataSource, String id) throws SQLException {
+    try (var connection = dataSource.getConnection()) {
+      return findById(connection, id);
+    }
+  }
+
+  static Optional<FlightDto> findById(Connection connection, String id) throws SQLException {
     var sql = SELECT_FLIGHTS + " WHERE f.id = ?";
-
-    try (var connection = dataSource.getConnection();
-        var statement = connection.prepareStatement(sql)) {
+    try (var statement = connection.prepareStatement(sql)) {
       statement.setString(1, id);
-
       try (var rows = statement.executeQuery()) {
         if (rows.next()) {
           return Optional.of(readFlight(rows));
