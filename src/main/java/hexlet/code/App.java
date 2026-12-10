@@ -16,6 +16,7 @@ import io.javalin.http.staticfiles.Location;
 import io.javalin.router.EndpointNotFound;
 import io.javalin.validation.ValidationException;
 import io.sentry.Sentry;
+import io.sentry.protocol.Request;
 import java.sql.SQLException;
 import java.time.LocalDate;
 
@@ -29,6 +30,25 @@ public class App {
 
     Javalin app = createApp(monitoringDsn);
     app.start("0.0.0.0", port);
+
+    var commit = System.getenv("RENDER_GIT_COMMIT");
+
+    if (commit != null && Sentry.isEnabled()) {
+      var request = new Request();
+      request.setCookies("session=demo-cookie-843");
+      request.setData("""
+      {"contact":{"email":"check843@example.test"},
+       "passengers":[{"firstName":"Name843","lastName":"Family843",
+       "dateOfBirth":"1990-05-20","documentNumber":"DOC843"}]}
+      """);
+
+      var error = new IllegalStateException("postgres://demo843:pass843@db843.invalid/flights");
+
+      Sentry.captureException(error, scope -> {
+        scope.setTag("render_commit", commit);
+        scope.setRequest(request);
+      });
+    }
   }
 
   static Javalin createApp(String monitoringDsn) {
