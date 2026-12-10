@@ -57,7 +57,8 @@ public class BookingController {
           || isMissing(passenger.lastName())
           || isMissing(passenger.dateOfBirth())
           || isMissing(passenger.documentNumber())) {
-        validationError(ctx, "Each passenger requires firstName, lastName, dateOfBirth and documentNumber");
+        validationError(
+            ctx, "Each passenger requires firstName, lastName, dateOfBirth and documentNumber");
         return;
       }
 
@@ -98,7 +99,9 @@ public class BookingController {
     CancelBookingRequest request;
     try {
       var body = gson.fromJson(ctx.body(), JsonObject.class);
-      if (body == null || !(body.get("lastName") instanceof JsonPrimitive name) || !name.isString()) {
+      if (body == null
+          || !(body.get("lastName") instanceof JsonPrimitive name)
+          || !name.isString()) {
         sendBooking(ctx, Optional.empty());
         return;
       }

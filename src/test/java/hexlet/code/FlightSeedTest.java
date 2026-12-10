@@ -1,6 +1,5 @@
 package hexlet.code;
 
-import static hexlet.code.TestHttpClient.get;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import hexlet.code.db.Database;
@@ -11,7 +10,8 @@ public class FlightSeedTest {
   @Test
   void startupLoadsFlightsFromMoscowToSaintPetersburgForToday() throws Exception {
     App.createApp(null).start("127.0.0.1", 0).stop();
-    var sql = """
+    var sql =
+        """
       SELECT count(*)
       FROM flights
       WHERE origin_code = 'MOW'

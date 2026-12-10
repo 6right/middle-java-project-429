@@ -68,12 +68,15 @@ public class App {
                   ctx.result(gson.toJson(new HealthDto("ok")));
                 });
 
-            config.routes.exception(ValidationException.class, (error, ctx) -> {
-              var fields = String.join(", ", error.getErrors().keySet());
-              var body = new ErrorDto("validation_error", "Invalid or missing parameter: " + fields);
+            config.routes.exception(
+                ValidationException.class,
+                (error, ctx) -> {
+                  var fields = String.join(", ", error.getErrors().keySet());
+                  var body =
+                      new ErrorDto("validation_error", "Invalid or missing parameter: " + fields);
 
-              ctx.status(400).contentType("application/json").result(gson.toJson(body));
-            });
+                  ctx.status(400).contentType("application/json").result(gson.toJson(body));
+                });
 
             config.routes.exception(
                 EndpointNotFound.class,
@@ -96,10 +99,12 @@ public class App {
                 });
 
             if (Sentry.isEnabled()) {
-              config.routes.exception(Exception.class, (error, ctx) -> {
-                Sentry.captureException(error);
-                ctx.status(500);
-              });
+              config.routes.exception(
+                  Exception.class,
+                  (error, ctx) -> {
+                    Sentry.captureException(error);
+                    ctx.status(500);
+                  });
             }
           });
     } catch (SQLException | RuntimeException e) {

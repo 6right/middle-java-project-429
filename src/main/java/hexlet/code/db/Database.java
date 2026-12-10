@@ -40,10 +40,7 @@ public class Database {
   }
 
   public static void migrate(DataSource dataSource) {
-    Flyway.configure()
-        .dataSource(dataSource)
-        .load()
-        .migrate();
+    Flyway.configure().dataSource(dataSource).load().migrate();
   }
 
   private static String decodeCredential(String value) {

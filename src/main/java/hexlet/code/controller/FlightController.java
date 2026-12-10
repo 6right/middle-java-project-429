@@ -6,7 +6,6 @@ import hexlet.code.dto.ErrorDto;
 import io.javalin.http.Context;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.Map;
 import javax.sql.DataSource;
 
 public class FlightController {
@@ -22,9 +21,10 @@ public class FlightController {
     var origin = ctx.queryParamAsClass("origin", String.class).get();
     var destination = ctx.queryParamAsClass("destination", String.class).get();
     var date = ctx.queryParamAsClass("date", LocalDate.class).get();
-    var passengers = ctx.queryParamAsClass("passengers", Integer.class)
-        .check(count -> count >= 1, "Passenger count must be at least 1")
-        .getOrDefault(1);
+    var passengers =
+        ctx.queryParamAsClass("passengers", Integer.class)
+            .check(count -> count >= 1, "Passenger count must be at least 1")
+            .getOrDefault(1);
 
     var flights = FlightRepository.search(dataSource, origin, destination, date, passengers);
     ctx.contentType("application/json").result(gson.toJson(flights));

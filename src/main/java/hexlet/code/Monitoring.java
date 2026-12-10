@@ -10,13 +10,14 @@ class Monitoring {
       return;
     }
 
-    Sentry.init(options -> {
-      options.setDsn(dsn);
-      options.setSendDefaultPii(false);
-      options.setMaxRequestBodySize(SentryOptions.RequestSize.NONE);
-      options.setTracesSampleRate(0.0);
-      options.setBeforeSend((event, hint) -> sanitizeEvent(event));
-    });
+    Sentry.init(
+        options -> {
+          options.setDsn(dsn);
+          options.setSendDefaultPii(false);
+          options.setMaxRequestBodySize(SentryOptions.RequestSize.NONE);
+          options.setTracesSampleRate(0.0);
+          options.setBeforeSend((event, hint) -> sanitizeEvent(event));
+        });
   }
 
   static SentryEvent sanitizeEvent(SentryEvent event) {

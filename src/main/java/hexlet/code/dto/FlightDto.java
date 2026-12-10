@@ -13,5 +13,4 @@ public record FlightDto(
     String arrivalAt,
     long durationMinutes,
     MoneyDto price,
-    int seatsAvailable
-) {}
+    int seatsAvailable) {}

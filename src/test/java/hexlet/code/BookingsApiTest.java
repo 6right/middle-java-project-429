@@ -45,15 +45,19 @@ public class BookingsApiTest {
     assertThat(flights).as("flights available for the test").isNotEmpty();
     flight = flights[0];
 
-    request = JsonParser.parseString("""
+    request =
+        JsonParser.parseString(
+                """
         {
           "contact": {"email": "anna@example.com", "phone": "123"},
           "passengers": [
             {"firstName": "Anna", "lastName": "Petrova", "dateOfBirth": "1995-05-20", "documentNumber": "1"}
           ]
         }
-        """).getAsJsonObject();
-    request = GSON.toJsonTree(bookingFor(1)).getAsJsonObject();  }
+        """)
+            .getAsJsonObject();
+    request = GSON.toJsonTree(bookingFor(1)).getAsJsonObject();
+  }
 
   @ParameterizedTest
   @ValueSource(ints = {1, 2})
@@ -156,9 +160,14 @@ public class BookingsApiTest {
     var unknownCode = unusedBookingCode();
     var code = created.code();
 
-    var responses = List.of(
-        lookup(unknownCode, "Petrov"), lookup(code, "Sidorov"), lookup(code, null),
-        cancel(unknownCode, "Petrov"), cancel(code, "Sidorov"), cancel(code, null));
+    var responses =
+        List.of(
+            lookup(unknownCode, "Petrov"),
+            lookup(code, "Sidorov"),
+            lookup(code, null),
+            cancel(unknownCode, "Petrov"),
+            cancel(code, "Sidorov"),
+            cancel(code, null));
 
     var expectedBody = responses.getFirst().body();
     for (var response : responses) {
@@ -225,7 +234,8 @@ public class BookingsApiTest {
     return TestHttpClient.post("/api/bookings/" + code + "/cancel", body);
   }
 
-  private void assertReturnedBooking(HttpResponse<String> response, BookingDto created, String status) {
+  private void assertReturnedBooking(
+      HttpResponse<String> response, BookingDto created, String status) {
     assertThat(response.statusCode()).as("Response: %s", response.body()).isEqualTo(200);
     var actual = GSON.fromJson(response.body(), BookingDto.class);
 

@@ -25,19 +25,22 @@ public class BookingRepository {
   private static final int MAX_CODE_ATTEMPTS = 10;
   private static final SecureRandom RANDOM = new SecureRandom();
 
-  private static final String INSERT_BOOKING = """
+  private static final String INSERT_BOOKING =
+      """
       INSERT INTO bookings (code, flight_id, total_price_rub, contact_email, contact_phone)
       VALUES (?, ?, ?, ?, ?)
       ON CONFLICT (code) DO NOTHING
       RETURNING created_at
       """;
 
-  private static final String INSERT_PASSENGER = """
+  private static final String INSERT_PASSENGER =
+      """
     INSERT INTO passengers (booking_code, first_name, last_name, date_of_birth, document_number)
     VALUES (?, ?, ?, ?, ?)
     """;
 
-  private static final String BY_CODE_AND_LAST_NAME = """
+  private static final String BY_CODE_AND_LAST_NAME =
+      """
     WHERE b.code = ?
       AND EXISTS (
         SELECT 1 FROM passengers p
@@ -46,8 +49,7 @@ public class BookingRepository {
       )
     """;
 
-  private static final String FIND_BOOKING =
-      "SELECT b.* FROM bookings b " + BY_CODE_AND_LAST_NAME;
+  private static final String FIND_BOOKING = "SELECT b.* FROM bookings b " + BY_CODE_AND_LAST_NAME;
 
   private static final String CANCEL_BOOKING =
       "UPDATE bookings AS b SET status = 'cancelled' " + BY_CODE_AND_LAST_NAME + " RETURNING b.*";
@@ -124,7 +126,12 @@ public class BookingRepository {
       }
 
       return new BookingDto(
-          code, "confirmed", flight, request.passengers(), request.contact(), total,
+          code,
+          "confirmed",
+          flight,
+          request.passengers(),
+          request.contact(),
+          total,
           createdAt.get().toString());
     }
 
@@ -152,7 +159,8 @@ public class BookingRepository {
   }
 
   private static void insertPassengers(
-      Connection connection, String bookingCode, List<PassengerDto> passengers) throws SQLException {
+      Connection connection, String bookingCode, List<PassengerDto> passengers)
+      throws SQLException {
     try (var statement = connection.prepareStatement(INSERT_PASSENGER)) {
       for (var passenger : passengers) {
         statement.setString(1, bookingCode);
@@ -167,7 +175,8 @@ public class BookingRepository {
 
   private static List<PassengerDto> findPassengers(Connection connection, String bookingCode)
       throws SQLException {
-    var sql = """
+    var sql =
+        """
       SELECT first_name, last_name, date_of_birth, document_number
       FROM passengers
       WHERE booking_code = ?
@@ -179,11 +188,12 @@ public class BookingRepository {
       statement.setString(1, bookingCode);
       try (var rows = statement.executeQuery()) {
         while (rows.next()) {
-          passengers.add(new PassengerDto(
-              rows.getString("first_name"),
-              rows.getString("last_name"),
-              rows.getObject("date_of_birth", LocalDate.class).toString(),
-              rows.getString("document_number")));
+          passengers.add(
+              new PassengerDto(
+                  rows.getString("first_name"),
+                  rows.getString("last_name"),
+                  rows.getObject("date_of_birth", LocalDate.class).toString(),
+                  rows.getString("document_number")));
         }
       }
     }
@@ -192,15 +202,15 @@ public class BookingRepository {
 
   private static BookingDto readBooking(Connection connection, ResultSet row) throws SQLException {
     var code = row.getString("code");
-    var flight = FlightRepository.findById(connection, row.getString("flight_id"))
-        .orElseThrow(() -> new SQLException("Booking references a missing flight"));
+    var flight =
+        FlightRepository.findById(connection, row.getString("flight_id"))
+            .orElseThrow(() -> new SQLException("Booking references a missing flight"));
     var passengers = findPassengers(connection, code);
     var contact = new ContactDto(row.getString("contact_email"), row.getString("contact_phone"));
     var total = new MoneyDto(row.getLong("total_price_rub"), "RUB");
     var createdAt = row.getObject("created_at", OffsetDateTime.class).toInstant();
 
-    return new BookingDto(code, row.getString("status"), flight, passengers, contact, total,
-        createdAt.toString());
+    return new BookingDto(
+        code, row.getString("status"), flight, passengers, contact, total, createdAt.toString());
   }
-
 }

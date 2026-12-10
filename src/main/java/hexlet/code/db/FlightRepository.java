@@ -2,8 +2,6 @@ package hexlet.code.db;
 
 import hexlet.code.Airline;
 import hexlet.code.City;
-import hexlet.code.Flight;
-import hexlet.code.Money;
 import hexlet.code.dto.FlightDto;
 import hexlet.code.dto.MoneyDto;
 import java.sql.Connection;
@@ -20,7 +18,8 @@ import java.util.Optional;
 import javax.sql.DataSource;
 
 public class FlightRepository {
-  private static final String SELECT_FLIGHTS = """
+  private static final String SELECT_FLIGHTS =
+      """
       SELECT f.id, f.flight_number, f.departure_at, f.arrival_at,
              f.price_rub, f.seats_available,
              a.code AS airline_code, a.name AS airline_name,
@@ -34,7 +33,9 @@ public class FlightRepository {
       JOIN cities destination ON destination.code = f.destination_code
       """;
 
-  private static final String SEARCH_SQL = SELECT_FLIGHTS + """
+  private static final String SEARCH_SQL =
+      SELECT_FLIGHTS
+          + """
       WHERE f.origin_code = ?
         AND f.destination_code = ?
         AND f.departure_at >= ?
@@ -44,7 +45,11 @@ public class FlightRepository {
       """;
 
   private static void bindSearchParameters(
-      PreparedStatement statement, String origin, String destination, LocalDate date, int passengers)
+      PreparedStatement statement,
+      String origin,
+      String destination,
+      LocalDate date,
+      int passengers)
       throws SQLException {
     var start = date.atStartOfDay().atOffset(ZoneOffset.UTC);
     var end = start.plusDays(1);
@@ -63,14 +68,16 @@ public class FlightRepository {
 
     var price = new MoneyDto(row.getLong("price_rub"), "RUB");
     var airline = new Airline(row.getString("airline_code"), row.getString("airline_name"));
-    var origin = new City(
-        row.getString("origin_code"),
-        row.getString("origin_name"),
-        row.getString("origin_country"));
-    var destination = new City(
-        row.getString("destination_code"),
-        row.getString("destination_name"),
-        row.getString("destination_country"));
+    var origin =
+        new City(
+            row.getString("origin_code"),
+            row.getString("origin_name"),
+            row.getString("origin_country"));
+    var destination =
+        new City(
+            row.getString("destination_code"),
+            row.getString("destination_name"),
+            row.getString("destination_country"));
 
     return new FlightDto(
         row.getString("id"),

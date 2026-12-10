@@ -15,7 +15,8 @@ class MonitoringTest {
   @Test
   void removesBookingDataAndCookies() throws Exception {
     var request = new Request();
-    request.setData("""
+    request.setData(
+        """
         {
           "contact": {"email":"booking@example.test","phone":"79990001122"},
           "passengers": [{"firstName":"TestName","lastName":"TestFamily",
@@ -32,16 +33,24 @@ class MonitoringTest {
     assertThat(filtered).isNotNull();
     var json = new StringWriter();
     new SentryOptions().getSerializer().serialize(filtered, json);
-    assertThat(json.toString()).doesNotContain(
-        "TestName", "TestFamily", "1990-05-20", "DOC-12345",
-        "booking@example.test", "79990001122", "test-cookie", "header-cookie");
+    assertThat(json.toString())
+        .doesNotContain(
+            "TestName",
+            "TestFamily",
+            "1990-05-20",
+            "DOC-12345",
+            "booking@example.test",
+            "79990001122",
+            "test-cookie",
+            "header-cookie");
   }
 
   @Test
   void removesDatabaseCredentialsFromException() throws Exception {
     var failure = new SentryException();
     failure.setType("PSQLException");
-    failure.setValue("Connection failed: postgres://demo_user:demo_password@db.example.invalid/flights");
+    failure.setValue(
+        "Connection failed: postgres://demo_user:demo_password@db.example.invalid/flights");
 
     var event = new SentryEvent();
     event.setExceptions(List.of(failure));

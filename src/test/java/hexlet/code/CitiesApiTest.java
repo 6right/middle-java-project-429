@@ -1,9 +1,6 @@
 package hexlet.code;
 
 import static hexlet.code.TestHttpClient.get;
-import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
-import static net.javacrumbs.jsonunit.core.Option.IGNORING_ARRAY_ORDER;
-import static net.javacrumbs.jsonunit.core.Option.IGNORING_EXTRA_FIELDS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.gson.Gson;
@@ -21,13 +18,14 @@ public class CitiesApiTest {
     var saintPetersburg = new City("LED", "Санкт-Петербург", "Россия");
 
     assertThat(cities).startsWith(moscow, saintPetersburg);
-    assertThat(cities).containsExactlyInAnyOrder(
-        moscow,
-        saintPetersburg,
-        new City("AER", "Сочи", "Россия"),
-        new City("KZN", "Казань", "Россия"),
-        new City("SVX", "Екатеринбург", "Россия"),
-        new City("OVB", "Новосибирск", "Россия"),
-        new City("KGD", "Калининград", "Россия"));
+    assertThat(cities)
+        .containsExactlyInAnyOrder(
+            moscow,
+            saintPetersburg,
+            new City("AER", "Сочи", "Россия"),
+            new City("KZN", "Казань", "Россия"),
+            new City("SVX", "Екатеринбург", "Россия"),
+            new City("OVB", "Новосибирск", "Россия"),
+            new City("KGD", "Калининград", "Россия"));
   }
 }

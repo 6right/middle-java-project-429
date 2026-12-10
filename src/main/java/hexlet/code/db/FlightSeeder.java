@@ -53,10 +53,12 @@ public class FlightSeeder {
       String destinationCode,
       OffsetDateTime departureAt,
       String airlineCode,
-      int number
-  ) throws SQLException {
-    var id = "%s-%s-%s-%02d".formatted(
-        originCode, destinationCode, departureAt.toLocalDate(), departureAt.getHour());
+      int number)
+      throws SQLException {
+    var id =
+        "%s-%s-%s-%02d"
+            .formatted(
+                originCode, destinationCode, departureAt.toLocalDate(), departureAt.getHour());
 
     insert.setString(1, id);
     insert.setString(2, airlineCode + number);

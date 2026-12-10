@@ -4,7 +4,6 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonParser;
 import hexlet.code.dto.ErrorDto;
 import hexlet.code.dto.FlightDto;
 import java.time.LocalDate;
@@ -56,8 +55,7 @@ public class FlightsApiTest {
   @ValueSource(strings = {"0", "-1", "abc"})
   void searchRejectsInvalidPassengerCount(String passengers) throws Exception {
     var date = LocalDate.now(ZoneOffset.UTC).plusDays(2);
-    var path = "/api/flights?origin=MOW&destination=LED&date=" + date
-        + "&passengers=" + passengers;
+    var path = "/api/flights?origin=MOW&destination=LED&date=" + date + "&passengers=" + passengers;
     var response = TestHttpClient.get(path);
 
     assertThat(response.statusCode()).isEqualTo(400);
@@ -99,7 +97,8 @@ public class FlightsApiTest {
 
     var tooMany = TestHttpClient.get(path + "&passengers=" + (maxSeats + 1));
     assertThat(tooMany.statusCode()).isEqualTo(200);
-    assertThat(readFlights(tooMany.body())).isEmpty();  }
+    assertThat(readFlights(tooMany.body())).isEmpty();
+  }
 
   @Test
   void getFlightByIdReturnsTheSameFlightAsSearch() throws Exception {
