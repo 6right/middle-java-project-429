@@ -2,6 +2,7 @@ plugins {
     java
     id("com.gradleup.shadow") version "9.3.2"
     id("com.diffplug.spotless") version "8.2.1"
+    id("io.sentry.jvm.gradle") version "6.28.0"
 }
 
 repositories {
@@ -54,4 +55,15 @@ tasks.test {
     testLogging {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+}
+
+sentry {
+    // Generates a JVM (Java, Kotlin, etc.) source bundle and uploads your source code to Sentry.
+    // This enables source context, allowing you to see your source
+    // code as part of your stack traces in Sentry.
+    includeSourceContext = true
+
+    org = "dmitrii-iakovlev"
+    projectName = "middle-java-project-429"
+    authToken = System.getenv("SENTRY_AUTH_TOKEN")
 }

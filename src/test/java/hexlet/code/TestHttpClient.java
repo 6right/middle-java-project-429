@@ -19,7 +19,7 @@ public class TestHttpClient {
   }
 
   private static HttpResponse<String> send(String path, HttpRequest.Builder builder) throws Exception {
-    var app = App.createApp().start("127.0.0.1", 0);
+    var app = App.createApp(null).start("127.0.0.1", 0);
     try (var client = HttpClient.newHttpClient()) {
       var uri = URI.create("http://127.0.0.1:" + app.port() + path);
       return client.send(builder.uri(uri).build(), HttpResponse.BodyHandlers.ofString());

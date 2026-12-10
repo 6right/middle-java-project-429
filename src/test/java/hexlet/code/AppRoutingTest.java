@@ -17,7 +17,7 @@ class AppRoutingTest {
   private static final Gson GSON = new Gson();
 
   @Test
-  void healthReturnsOk() throws Exception {
+  void healthReturnsOkWithoutMonitoringDsn() throws Exception {
     var response = get("/api/health");
     assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.getCode());
 

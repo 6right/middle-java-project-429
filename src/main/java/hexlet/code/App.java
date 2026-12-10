@@ -9,14 +9,15 @@ import hexlet.code.db.FlightSeeder;
 import hexlet.code.dto.ErrorDto;
 import hexlet.code.dto.HealthDto;
 import hexlet.code.util.NamedRoutes;
+import io.github.cdimascio.dotenv.Dotenv;
 import io.javalin.Javalin;
 import io.javalin.http.HandlerType;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.router.EndpointNotFound;
 import io.javalin.validation.ValidationException;
+import io.sentry.Sentry;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.Map;
 
 public class App {
 
@@ -24,11 +25,14 @@ public class App {
     String portValue = System.getenv().getOrDefault("PORT", "8080");
     int port = Integer.parseInt(portValue);
 
-    Javalin app = createApp();
+    var monitoringDsn = Dotenv.configure().ignoreIfMissing().load().get("MONITORING_DSN");
+
+    Javalin app = createApp(monitoringDsn);
     app.start("0.0.0.0", port);
   }
 
-  static Javalin createApp() {
+  static Javalin createApp(String monitoringDsn) {
+    Monitoring.init(monitoringDsn);
     var dataSource = Database.createDataSource();
 
     try {
@@ -90,6 +94,13 @@ public class App {
                   }
                   ctx.status(404);
                 });
+
+            if (Sentry.isEnabled()) {
+              config.routes.exception(Exception.class, (error, ctx) -> {
+                Sentry.captureException(error);
+                ctx.status(500);
+              });
+            }
           });
     } catch (SQLException | RuntimeException e) {
       dataSource.close();

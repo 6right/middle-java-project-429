@@ -10,7 +10,7 @@ public class FlightSeedTest {
 
   @Test
   void startupLoadsFlightsFromMoscowToSaintPetersburgForToday() throws Exception {
-    App.createApp().start("127.0.0.1", 0).stop();
+    App.createApp(null).start("127.0.0.1", 0).stop();
     var sql = """
       SELECT count(*)
       FROM flights
